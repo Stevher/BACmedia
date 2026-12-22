@@ -1,12 +1,18 @@
+import StarField from "./StarField";
+import Image from "next/image";
+
 export default function Hero() {
   return (
     <section className="relative min-h-screen flex flex-col bg-[var(--bg)] overflow-hidden">
 
+      {/* Star field */}
+      <StarField />
+
       {/* Ambient glows */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute bottom-0 left-0 w-[600px] h-[400px] opacity-[0.06]"
+        <div className="absolute bottom-0 left-0 w-[600px] h-[400px] opacity-[0.08]"
           style={{ background: "radial-gradient(ellipse at 0% 100%, #ffdd15, transparent 65%)" }} />
-        <div className="absolute top-1/3 right-0 w-[400px] h-[400px] opacity-[0.03]"
+        <div className="absolute top-1/3 right-0 w-[400px] h-[400px] opacity-[0.04]"
           style={{ background: "radial-gradient(ellipse at 100% 50%, #ffdd15, transparent 70%)" }} />
       </div>
 
@@ -18,6 +24,9 @@ export default function Hero() {
 
       {/* Headline */}
       <div className="flex-1 flex flex-col justify-center max-w-7xl mx-auto w-full px-6 sm:px-10 py-16 sm:py-20">
+        <div className="mb-10">
+          <Image src="/logo.svg" alt="BAC Media" width={160} height={51} priority />
+        </div>
         <h1 className="font-serif text-[clamp(4rem,10.5vw,9.5rem)] leading-[0.95] tracking-tight mb-10">
           Build.{" "}
           <em className="not-italic" style={{ color: "var(--accent)" }}>Align.</em>{" "}
