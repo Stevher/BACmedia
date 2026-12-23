@@ -13,7 +13,8 @@ interface Star {
   yellow: boolean;
 }
 
-const HOVER_RADIUS = 180;
+const HOVER_RADIUS = 250;
+const HOVER_CORE = 60;
 
 function mkStars(w: number, h: number, count: number): Star[] {
   return Array.from({ length: count }, () => {
@@ -50,18 +51,20 @@ export default function StarField() {
       if (!canvas) return;
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
-      stars = mkStars(canvas.width, canvas.height, 300);
+      stars = mkStars(canvas.width, canvas.height, 400);
     }
 
     function onMouseMove(e: MouseEvent) {
-      mouseX = e.clientX + window.scrollX;
-      mouseY = e.clientY + window.scrollY;
+      const rect = canvas!.getBoundingClientRect();
+      mouseX = e.clientX - rect.left;
+      mouseY = e.clientY - rect.top;
     }
 
     function onTouchMove(e: TouchEvent) {
       if (e.touches.length > 0) {
-        mouseX = e.touches[0].clientX + window.scrollX;
-        mouseY = e.touches[0].clientY + window.scrollY;
+        const rect = canvas!.getBoundingClientRect();
+        mouseX = e.touches[0].clientX - rect.left;
+        mouseY = e.touches[0].clientY - rect.top;
       }
     }
 
@@ -86,16 +89,22 @@ export default function StarField() {
           s.x = Math.random() * canvas.width;
         }
 
-        // Mouse proximity: fade to 0 when cursor is close
+        // Mouse proximity: hard disappear in core, fade in outer ring
         const dx = s.x - mouseX;
         const dy = s.y - mouseY;
         const dist = Math.sqrt(dx * dx + dy * dy);
-        const proximity = dist < HOVER_RADIUS
-          ? Math.max(0, dist / HOVER_RADIUS) ** 1.5
-          : 1;
+        let proximity: number;
+        if (dist < HOVER_CORE) {
+          proximity = 0;
+        } else if (dist < HOVER_RADIUS) {
+          proximity = ((dist - HOVER_CORE) / (HOVER_RADIUS - HOVER_CORE)) ** 1.5;
+        } else {
+          proximity = 1;
+        }
 
-        // Smooth lerp toward target alpha
-        s.displayAlpha += (s.alpha * proximity - s.displayAlpha) * 0.12;
+        // Smooth lerp — fast fade out, slower fade back in
+        const lerpSpeed = proximity < s.displayAlpha / s.alpha ? 0.25 : 0.06;
+        s.displayAlpha += (s.alpha * proximity - s.displayAlpha) * lerpSpeed;
 
         if (s.displayAlpha < 0.002) continue;
 
