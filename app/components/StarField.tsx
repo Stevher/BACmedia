@@ -7,10 +7,13 @@ interface Star {
   r: number;
   alpha: number;
   baseAlpha: number;
+  displayAlpha: number;
   speed: number;
   phase: number;
   yellow: boolean;
 }
+
+const HOVER_RADIUS = 100;
 
 function mkStars(w: number, h: number, count: number): Star[] {
   return Array.from({ length: count }, () => {
@@ -21,6 +24,7 @@ function mkStars(w: number, h: number, count: number): Star[] {
       r: 0.4 + Math.random() * 1.4,
       alpha: baseAlpha,
       baseAlpha,
+      displayAlpha: baseAlpha,
       speed: 0.05 + Math.random() * 0.15,
       phase: Math.random() * Math.PI * 2,
       yellow: Math.random() < 0.08,
@@ -39,6 +43,8 @@ export default function StarField() {
 
     let raf = 0;
     let stars: Star[] = [];
+    let mouseX = -9999;
+    let mouseY = -9999;
 
     function resize() {
       if (!canvas) return;
@@ -47,24 +53,52 @@ export default function StarField() {
       stars = mkStars(canvas.width, canvas.height, 200);
     }
 
-    function draw(t: number) {
+    function onMouseMove(e: MouseEvent) {
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      mouseX = e.clientX - rect.left;
+      mouseY = e.clientY - rect.top;
+    }
+
+    function onMouseLeave() {
+      mouseX = -9999;
+      mouseY = -9999;
+    }
+
+    function draw() {
       if (!canvas || !ctx) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       for (const s of stars) {
+        // Twinkle
         s.phase += s.speed * 0.016;
         s.alpha = s.baseAlpha * (0.6 + 0.4 * Math.sin(s.phase));
-        s.y += s.speed * 0.3;
-        if (s.y > canvas.height + 2) {
-          s.y = -2;
+
+        // Drift upward
+        s.y -= s.speed * 0.3;
+        if (s.y < -2) {
+          s.y = canvas.height + 2;
           s.x = Math.random() * canvas.width;
         }
+
+        // Mouse proximity: fade to 0 when cursor is close
+        const dx = s.x - mouseX;
+        const dy = s.y - mouseY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const proximity = dist < HOVER_RADIUS
+          ? Math.max(0, dist / HOVER_RADIUS) ** 1.5
+          : 1;
+
+        // Smooth lerp toward target alpha
+        s.displayAlpha += (s.alpha * proximity - s.displayAlpha) * 0.08;
+
+        if (s.displayAlpha < 0.002) continue;
 
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fillStyle = s.yellow
-          ? `rgba(255, 221, 21, ${s.alpha})`
-          : `rgba(240, 237, 232, ${s.alpha})`;
+          ? `rgba(255,221,21,${s.displayAlpha})`
+          : `rgba(240,237,232,${s.displayAlpha})`;
         ctx.fill();
       }
 
@@ -73,11 +107,15 @@ export default function StarField() {
 
     resize();
     window.addEventListener("resize", resize);
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseleave", onMouseLeave);
     raf = requestAnimationFrame(draw);
 
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseleave", onMouseLeave);
     };
   }, []);
 
