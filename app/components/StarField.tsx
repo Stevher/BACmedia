@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 interface Star {
   x: number;
   y: number;
+  vx: number;
+  vy: number;
   r: number;
   alpha: number;
   baseAlpha: number;
@@ -13,8 +15,10 @@ interface Star {
   yellow: boolean;
 }
 
-const HOVER_RADIUS = 250;
-const HOVER_CORE = 60;
+const REPEL_RADIUS = 200;
+const REPEL_CORE = 60;
+const REPEL_STRENGTH = 3.5;
+const MAX_VEL = 10;
 
 function mkStars(w: number, h: number, count: number): Star[] {
   return Array.from({ length: count }, () => {
@@ -22,6 +26,8 @@ function mkStars(w: number, h: number, count: number): Star[] {
     return {
       x: Math.random() * w,
       y: Math.random() * h,
+      vx: 0,
+      vy: 0,
       r: 0.4 + Math.random() * 1.4,
       alpha: baseAlpha,
       baseAlpha,
@@ -82,28 +88,48 @@ export default function StarField() {
         s.phase += s.speed * 0.016;
         s.alpha = s.baseAlpha * (0.6 + 0.4 * Math.sin(s.phase));
 
-        // Drift upward
+        // Natural upward drift
         s.y -= s.speed * 0.3;
         if (s.y < -2) {
           s.y = canvas.height + 2;
           s.x = Math.random() * canvas.width;
+          s.vx = 0;
+          s.vy = 0;
         }
 
-        // Mouse proximity: hard disappear in core, fade in outer ring
+        // Repulsion from cursor
         const dx = s.x - mouseX;
         const dy = s.y - mouseY;
         const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < REPEL_RADIUS && dist > 0) {
+          const t = dist < REPEL_CORE
+            ? 1
+            : 1 - (dist - REPEL_CORE) / (REPEL_RADIUS - REPEL_CORE);
+          const force = t * REPEL_STRENGTH;
+          s.vx += (dx / dist) * force;
+          s.vy += (dy / dist) * force;
+          s.vx = Math.max(-MAX_VEL, Math.min(MAX_VEL, s.vx));
+          s.vy = Math.max(-MAX_VEL, Math.min(MAX_VEL, s.vy));
+        }
+
+        // Apply and decay velocity
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vx *= 0.88;
+        s.vy *= 0.88;
+
+        // Fade: core disappears, outer ring dims
         let proximity: number;
-        if (dist < HOVER_CORE) {
+        if (dist < REPEL_CORE) {
           proximity = 0;
-        } else if (dist < HOVER_RADIUS) {
-          proximity = ((dist - HOVER_CORE) / (HOVER_RADIUS - HOVER_CORE)) ** 1.5;
+        } else if (dist < REPEL_RADIUS) {
+          proximity = ((dist - REPEL_CORE) / (REPEL_RADIUS - REPEL_CORE)) ** 1.5;
         } else {
           proximity = 1;
         }
 
-        // Smooth lerp — fast fade out, slower fade back in
-        const lerpSpeed = proximity < s.displayAlpha / s.alpha ? 0.25 : 0.06;
+        const lerpSpeed = proximity < (s.displayAlpha / (s.alpha || 0.001)) ? 0.25 : 0.06;
         s.displayAlpha += (s.alpha * proximity - s.displayAlpha) * lerpSpeed;
 
         if (s.displayAlpha < 0.002) continue;
