@@ -2,8 +2,13 @@
 import { useEffect, useRef } from "react";
 
 interface Star {
+  // actual render position
   x: number;
   y: number;
+  // natural drift position (where the star would be without repulsion)
+  bx: number;
+  by: number;
+  // repulsion velocity
   vx: number;
   vy: number;
   r: number;
@@ -15,19 +20,21 @@ interface Star {
   yellow: boolean;
 }
 
-const REPEL_RADIUS = 200;
-const REPEL_CORE = 60;
-const REPEL_STRENGTH = 3.5;
-const MAX_VEL = 10;
+const REPEL_RADIUS = 180;
+const REPEL_CORE = 50;
+const REPEL_STRENGTH = 4;
+const MAX_VEL = 12;
+const SPRING = 0.04;
+const DAMPING = 0.88;
 
 function mkStars(w: number, h: number, count: number): Star[] {
   return Array.from({ length: count }, () => {
     const baseAlpha = 0.1 + Math.random() * 0.5;
+    const x = Math.random() * w;
+    const y = Math.random() * h;
     return {
-      x: Math.random() * w,
-      y: Math.random() * h,
-      vx: 0,
-      vy: 0,
+      x, y, bx: x, by: y,
+      vx: 0, vy: 0,
       r: 0.4 + Math.random() * 1.4,
       alpha: baseAlpha,
       baseAlpha,
@@ -88,14 +95,20 @@ export default function StarField() {
         s.phase += s.speed * 0.016;
         s.alpha = s.baseAlpha * (0.6 + 0.4 * Math.sin(s.phase));
 
-        // Natural upward drift
-        s.y -= s.speed * 0.3;
-        if (s.y < -2) {
-          s.y = canvas.height + 2;
-          s.x = Math.random() * canvas.width;
+        // Advance natural drift position upward
+        s.by -= s.speed * 0.3;
+        if (s.by < -2) {
+          s.by = canvas.height + 2;
+          s.bx = Math.random() * canvas.width;
+          s.x = s.bx;
+          s.y = s.by;
           s.vx = 0;
           s.vy = 0;
         }
+
+        // Spring: pull actual position back toward natural position
+        s.vx += (s.bx - s.x) * SPRING;
+        s.vy += (s.by - s.y) * SPRING;
 
         // Repulsion from cursor
         const dx = s.x - mouseX;
@@ -113,13 +126,13 @@ export default function StarField() {
           s.vy = Math.max(-MAX_VEL, Math.min(MAX_VEL, s.vy));
         }
 
-        // Apply and decay velocity
+        // Apply and damp velocity
         s.x += s.vx;
         s.y += s.vy;
-        s.vx *= 0.88;
-        s.vy *= 0.88;
+        s.vx *= DAMPING;
+        s.vy *= DAMPING;
 
-        // Fade: core disappears, outer ring dims
+        // Alpha fade
         let proximity: number;
         if (dist < REPEL_CORE) {
           proximity = 0;
