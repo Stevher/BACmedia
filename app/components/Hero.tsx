@@ -1,5 +1,4 @@
 import StarField from "./StarField";
-import Image from "next/image";
 
 export default function Hero() {
   return (
@@ -17,15 +16,16 @@ export default function Hero() {
       </div>
 
       {/* Eyebrow */}
-      <div className="max-w-7xl mx-auto w-full px-6 sm:px-10 pt-32 flex items-center justify-between">
+      <div className="relative z-10 max-w-7xl mx-auto w-full px-6 sm:px-10 pt-32 flex items-center justify-between">
         <span className="label-tag">Video &amp; Post Production</span>
         <span className="hidden sm:block text-[11px] tracking-[0.2em] uppercase" style={{ color: "var(--muted)" }}>Est. 2009</span>
       </div>
 
       {/* Headline */}
-      <div className="flex-1 flex flex-col justify-center max-w-7xl mx-auto w-full px-6 sm:px-10 py-16 sm:py-20">
+      <div className="relative z-10 flex-1 flex flex-col justify-center max-w-7xl mx-auto w-full px-6 sm:px-10 py-16 sm:py-20">
         <div className="mb-10">
-          <Image src="/logo.svg" alt="BAC Media" width={160} height={51} priority />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.svg" alt="BAC Media" width={160} height={51} />
         </div>
         <h1 className="font-serif text-[clamp(4rem,10.5vw,9.5rem)] leading-[0.95] tracking-tight mb-10">
           Build.{" "}
@@ -53,7 +53,7 @@ export default function Hero() {
       </div>
 
       {/* Footer bar */}
-      <div className="max-w-7xl mx-auto w-full px-6 sm:px-10 pb-10 pt-5 flex items-center justify-between"
+      <div className="relative z-10 max-w-7xl mx-auto w-full px-6 sm:px-10 pb-10 pt-5 flex items-center justify-between"
         style={{ borderTop: "1px solid var(--border)" }}>
         <p className="text-[11px] tracking-[0.2em] uppercase" style={{ color: "var(--muted)" }}>
           Johannesburg · Cape Town · London
