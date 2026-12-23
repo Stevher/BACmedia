@@ -54,11 +54,18 @@ export default function StarField() {
     }
 
     function onMouseMove(e: MouseEvent) {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
+      mouseX = e.clientX + window.scrollX;
+      mouseY = e.clientY + window.scrollY;
     }
 
-    function onMouseLeave() {
+    function onTouchMove(e: TouchEvent) {
+      if (e.touches.length > 0) {
+        mouseX = e.touches[0].clientX + window.scrollX;
+        mouseY = e.touches[0].clientY + window.scrollY;
+      }
+    }
+
+    function resetMouse() {
       mouseX = -9999;
       mouseY = -9999;
     }
@@ -106,14 +113,18 @@ export default function StarField() {
     resize();
     window.addEventListener("resize", resize);
     window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseleave", onMouseLeave);
+    window.addEventListener("mouseleave", resetMouse);
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchend", resetMouse);
     raf = requestAnimationFrame(draw);
 
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseleave", onMouseLeave);
+      window.removeEventListener("mouseleave", resetMouse);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", resetMouse);
     };
   }, []);
 
