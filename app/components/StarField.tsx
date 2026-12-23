@@ -13,7 +13,7 @@ interface Star {
   yellow: boolean;
 }
 
-const HOVER_RADIUS = 100;
+const HOVER_RADIUS = 180;
 
 function mkStars(w: number, h: number, count: number): Star[] {
   return Array.from({ length: count }, () => {
@@ -50,14 +50,12 @@ export default function StarField() {
       if (!canvas) return;
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
-      stars = mkStars(canvas.width, canvas.height, 200);
+      stars = mkStars(canvas.width, canvas.height, 300);
     }
 
     function onMouseMove(e: MouseEvent) {
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      mouseX = e.clientX - rect.left;
-      mouseY = e.clientY - rect.top;
+      mouseX = e.clientX;
+      mouseY = e.clientY;
     }
 
     function onMouseLeave() {
@@ -90,7 +88,7 @@ export default function StarField() {
           : 1;
 
         // Smooth lerp toward target alpha
-        s.displayAlpha += (s.alpha * proximity - s.displayAlpha) * 0.08;
+        s.displayAlpha += (s.alpha * proximity - s.displayAlpha) * 0.12;
 
         if (s.displayAlpha < 0.002) continue;
 
